@@ -25,72 +25,119 @@
 % Cada regla de integracion tiene una justificacion matematica reconocible.
 
 % Constantes, variable y potencias de funciones lineales.
+% [a)] Integral de constante: int(k dx) = k*x
 integrar(K, K*x) :- number(K), !.
+
+% [b)] Integral de x: int(x dx) = 0.5*x^2
 integrar(x, 0.5*x^2) :- !.
+
+% [d)] Potencia de exponente entero (caso n != -1, con U lineal)
 integrar(U^N, C*U^Nuevo) :-
     integer(N), N =\= -1, lineal(U, Pendiente, _), Pendiente =\= 0,
     !, Nuevo is N+1, C is 1/(Pendiente*Nuevo).
+
+% [d)] Potencia de exponente -1 (con U lineal): int(U^(-1) dx)
 integrar(U^(-1), C*ln(abs(U))) :-
     lineal(U, Pendiente, _), Pendiente =\= 0,
     !, C is 1/Pendiente.
+
+% [d)] Caso equivalente a exponente -1 escrito como 1/U (con U lineal)
 integrar(1/U, C*ln(abs(U))) :-
     lineal(U, Pendiente, _), Pendiente =\= 0,
     !, C is 1/Pendiente.
 
 % Linealidad de la integral.
+% [g)] Suma de funciones: int((U + V) dx) = int(U dx) + int(V dx)
 integrar(U+V, FU+FV) :- !, integrar(U,FU), integrar(V,FV).
+
+% [h)] Resta de funciones: int((U - V) dx) = int(U dx) - int(V dx)
 integrar(U-V, FU-FV) :- !, integrar(U,FU), integrar(V,FV).
+
+% [h)] Signo negativo: int((-U) dx) = -int(U dx)
 integrar(-U, -FU) :- !, integrar(U,FU).
+
+% [c)] y [f)] Constante por funcion a la izquierda: int((K * U) dx) = K * int(U dx)
 integrar(K*U, K*FU) :- number(K), !, integrar(U,FU).
+
+% [c)] y [f)] Constante por funcion a la derecha: int((U * K) dx) = K * int(U dx)
 integrar(U*K, K*FU) :- number(K), !, integrar(U,FU).
+
+% [f)] Division entre constante distinta de cero: int((U / K) dx) = int(U dx) / K
 integrar(U/K, FU/K) :- number(K), K =\= 0, !, integrar(U,FU).
 
 % Potencias exponenciales: e^u y a^u. Para u lineal: sustitucion simple.
+% [i)] y [j)] Exponencial natural con exponente lineal U
 integrar(exp(U), C*exp(U)) :-
     lineal(U,Pendiente,_), Pendiente =\= 0,
     !, C is 1/Pendiente.
+
+% [i)] y [j)] Exponencial de base numerica A con exponente lineal U
 integrar(A^U, C*(A^U)) :-
     number(A), A > 0, A =\= 1,
     lineal(U,Pendiente,_), Pendiente =\= 0,
     !, C is 1/(Pendiente*log(A)).
+
+% [i)] Uno elevado a cualquier cosa: int(1^algo dx) = x
 integrar(1^_, x) :- !.
 
 % Trigonometricas directas (incluidas sus variantes con coeficiente y u lineal).
+% [k)] Seno (con argumento lineal U; para k es sin(x))
 integrar(sin(U), C*cos(U)) :-
     lineal(U,Pendiente,_), Pendiente =\= 0,
     !, C is -1/Pendiente.
+
+% [l)] Coseno (con argumento lineal U; para l es cos(x))
 integrar(cos(U), C*sin(U)) :-
     lineal(U,Pendiente,_), Pendiente =\= 0,
     !, C is 1/Pendiente.
+
+% [m)] Tangente (con argumento lineal U; para m es tan(x))
 integrar(tan(U), C*ln(abs(cos(U)))) :-
     lineal(U,Pendiente,_), Pendiente =\= 0,
     !, C is -1/Pendiente.
 
 % Hiperbolicas directas.
+% [q)] Alias sh(U) -> redirige a sinh(U)
 integrar(sh(U),F) :- !, integrar(sinh(U),F).
+
+% [q)] Seno hiperbolico (con argumento lineal U)
 integrar(sinh(U), C*cosh(U)) :-
     lineal(U,Pendiente,_), Pendiente =\= 0,
     !, C is 1/Pendiente.
+
+% [r)] Coseno hiperbolico (con argumento lineal U)
 integrar(cosh(U), C*sinh(U)) :-
     lineal(U,Pendiente,_), Pendiente =\= 0,
     !, C is 1/Pendiente.
+
+% [s)] Tangente hiperbolica (con argumento lineal U)
 integrar(tanh(U), C*ln(cosh(U))) :-
     lineal(U,Pendiente,_), Pendiente =\= 0,
     !, C is 1/Pendiente.
 
 % Hiperbolicas inversas con argumento x (reglas de integracion por partes).
+% [t)] Seno hiperbolico inverso en x: arcsinh(x)
 integrar(arcsinh(x), x*arcsinh(x)-sqrt(x^2+1)) :- !.
+
+% [u)] Coseno hiperbolico inverso en x: arccosh(x)
 integrar(arccosh(x), x*arccosh(x)-sqrt(x-1)*sqrt(x+1)) :- !.
+
+% [v)] Tangente hiperbolica inversa en x: arctanh(x)
 integrar(arctanh(x), x*arctanh(x)+0.5*ln(1-x^2)) :- !.
+
+% [t)], [u)], [v)] Alias asinh, acosh, atanh en x
 integrar(asinh(x), F) :- !, integrar(arcsinh(x),F).
 integrar(acosh(x), F) :- !, integrar(arccosh(x),F).
 integrar(atanh(x), F) :- !, integrar(arctanh(x),F).
 
 % Extras opcionales: trigonometricas inversas.
-% En el documento "asin(x)" puede representar a*sin(x), no arcsin(x).
-% Escribir 3*sin(x) para el caso de coeficiente numerico.
+% [n)] Arcoseno en x: asin(x)
 integrar(asin(x), x*asin(x)+sqrt(1-x^2)) :- !.
+
+% [o)] Arcocoseno en x: acos(x)
 integrar(acos(x), x*acos(x)-sqrt(1-x^2)) :- !.
+
+% [p)] Arcotangente en x: atan(x)
 integrar(atan(x), x*atan(x)-0.5*ln(1+x^2)) :- !.
 
 % ===== RECONOCIMIENTO DE FUNCIONES AFINES: U = M*X + B ===================
